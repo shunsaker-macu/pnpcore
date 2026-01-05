@@ -208,10 +208,11 @@ namespace PnP.Core.Model.SharePoint
             foreach (var termGuidString in getTermsByCustomPropertyRequest.Result.Select(guid => guid.ToString()))
             {
                 var term = await Terms
+                    .AsQueryable()
                     .Where(p => p.Id == termGuidString)
                     .FirstOrDefaultAsync()
                     .ConfigureAwait(false);
-                
+
                 result.Add(term);
             }
 
