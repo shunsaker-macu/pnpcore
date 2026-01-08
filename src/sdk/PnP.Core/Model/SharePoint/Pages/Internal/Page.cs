@@ -295,7 +295,7 @@ namespace PnP.Core.Model.SharePoint
         #region Page Methods
 
         #region Load & New
-        internal async static Task<List<IPage>> LoadPagesAsync(PnPContext context, string pageName)
+        internal async static Task<List<IPage>> LoadPagesAsync(PnPContext context, string pageName, bool loadAllContent = false)
         {
             List<IPage> loadedPages = new List<IPage>();
 
@@ -313,6 +313,57 @@ namespace PnP.Core.Model.SharePoint
                 {
                     pageName = pageName.Substring(0, pageName.Length - 5);
                 }
+            }
+
+            if (loadAllContent)
+            {
+                var batch = context.NewBatch();
+                pagesLibrary.Items.AsRequested()
+                    .OrderBy(x => int.Parse(x.Values["KcAnswerId"].ToString()))
+                    .Take(100)
+                    .ToList()
+                    .ForEach(async x => 
+                        await x.LoadBatchAsync(batch, 
+                            p => p.All,
+                            //p => p["CanvasContent1"],
+                            p => p.Versions.QueryProperties(
+                                p => p.All),
+                            p => p.RoleAssignments.QueryProperties(
+                                p => p.PrincipalId, 
+                                p => p.All, 
+                                p => p.RoleDefinitions.QueryProperties(
+                                    p => p.All)))
+                        .ConfigureAwait(false));
+                Console.WriteLine("Starting Batch Load: " + DateTime.Now.ToLongTimeString());
+                await context.ExecuteAsync(batch).ConfigureAwait(false);
+                Console.WriteLine("Finished Batch Load: " + DateTime.Now.ToLongTimeString());
+
+
+                pagesLibrary.Items.AsRequested()
+                    .OrderBy(x => int.Parse(x.Values["KcAnswerId"].ToString()))
+                    .Take(100)
+                    .ToList()
+                    .ForEach(x =>
+                    {
+
+                        var publishedVersion = x.Versions.AsRequested().FirstOrDefault(
+                            x => x.IsCurrentVersion && x.VersionLabel.EndsWith(".0") && x.Values.ContainsKey("_x005f_ModerationStatus") && x["_x005f_ModerationStatus"].ToString() == "0" && x.Values.ContainsKey("CanvasContent1") && x.Values["CanvasContent1"] != null);
+                        if (publishedVersion != null)
+                        {
+                            if (!publishedVersion.Values.ContainsKey("CanvasContent1"))
+                            {
+                                var a = "breakpoint";
+                            }
+                            if (x.Values["CanvasContent1"].ToString() != publishedVersion.Values["CanvasContent1"].ToString())
+                            {
+                                var a = "breakpoint";
+                            }
+                            x.Values["CanvasContent1"] = publishedVersion.Values["CanvasContent1"];
+                        } else if (x.Values["PageLayoutType"].ToString() != "RepostPage")
+                        {
+                            var a = "breakpoint";
+                        }
+                    });
             }
 
             // There can be multiple list items from previous loads, even though we just requested pages for the filter so 
@@ -337,10 +388,18 @@ namespace PnP.Core.Model.SharePoint
             {
                 foreach (var page in pagesToLoad)
                 {
-                    var loadedPage = await LoadPageAsync(pagesLibrary, page).ConfigureAwait(false);
-                    if (loadedPage != null)
+                    try
                     {
-                        loadedPages.Add(loadedPage);
+                        var loadedPage = await LoadPageAsync(pagesLibrary, page).ConfigureAwait(false);
+                        if (loadedPage != null)
+                        {
+                            loadedPages.Add(loadedPage);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        // Log and skip pages that cannot be loaded
+                        var a = "";
                     }
                 }
             }
@@ -360,6 +419,7 @@ namespace PnP.Core.Model.SharePoint
             string pageQuery = $@"
                 <View Scope='Recursive'>
                   <ViewFields>
+                    <FieldRef Name='KcAnswerId' />
                     <FieldRef Name='{PageConstants.FileType}' />
                     <FieldRef Name='{PageConstants.FileLeafRef}' />
                     <FieldRef Name='{PageConstants.FileDirRef}' />
@@ -372,7 +432,6 @@ namespace PnP.Core.Model.SharePoint
                     <FieldRef Name='{PageConstants.TopicEntityId}' />
                     <FieldRef Name='{PageConstants.TopicEntityType}' />
                     <FieldRef Name='{PageConstants.TopicEntityRelations}' />
-                    <FieldRef Name='{PageConstants.CanvasField}' />
                     <FieldRef Name='{PageConstants._AuthorByline}' />
                     <FieldRef Name='{PageConstants.PageLayoutContentField}' />
                     <FieldRef Name='{PageConstants.BannerImageUrlField}' />
@@ -1013,6 +1072,7 @@ namespace PnP.Core.Model.SharePoint
             if (sections.Count == 0) return string.Empty;
 
             html.Append($@"<div>");
+            html.Append($"<h1>{PageTitle}</h1>");
             // Normalize section order by starting from 1, users could have started from 0 or left gaps in the numbering
             var sectionsToOrder = sections.OrderBy(p => p.Order).ToList();
             int i = 1;

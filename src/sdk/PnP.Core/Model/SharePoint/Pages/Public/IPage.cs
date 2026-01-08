@@ -612,6 +612,12 @@ namespace PnP.Core.Model.SharePoint
         /// <param name="imageOptions">Options to configure the inline image when being added</param>
         /// <returns>Html snippet to be appended to the text editor content</returns>
         public string GetInlineImage(IPageText textEditorInstance, string serverRelativeUrl, PageImageOptions imageOptions = null);
+
+        /// <summary>
+        /// Returns the html representation of this client side page. This is the content that will be persisted in the <see cref="IListItem"/> list item.
+        /// </summary>
+        /// <returns>Html representation</returns>
+        public string ToHtml();
     }
 
 }

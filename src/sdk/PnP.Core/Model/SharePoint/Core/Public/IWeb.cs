@@ -593,6 +593,13 @@ namespace PnP.Core.Model.SharePoint
         public Task<List<IPage>> GetPagesAsync(string pageName = null);
 
         /// <summary>
+        /// Gets the modern pages of this site, and their content, optionally scoped down via a filter
+        /// </summary>
+        /// <param name="pageName">Page name to filter on, uses a "starts with" filter</param>
+        /// <returns>One of more modern pages</returns>
+        public Task<List<IPage>> GetPagesWithContentAsync(string pageName = null);
+
+        /// <summary>
         /// Gets the modern pages of this site, optionally scoped down via a filter
         /// </summary>
         /// <param name="pageName">Page name to filter on, uses a "starts with" filter</param>

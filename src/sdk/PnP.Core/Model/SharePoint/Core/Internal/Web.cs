@@ -360,6 +360,11 @@ namespace PnP.Core.Model.SharePoint
             return await Page.LoadPagesAsync(PnPContext, pageName).ConfigureAwait(false);
         }
 
+        public async Task<List<IPage>> GetPagesWithContentAsync(string pageName = null)
+        {
+            return await Page.LoadPagesAsync(PnPContext, pageName, loadAllContent: true).ConfigureAwait(false);
+        }
+
         public List<IPage> GetPages(string pageName = null)
         {
             return GetPagesAsync(pageName).GetAwaiter().GetResult();

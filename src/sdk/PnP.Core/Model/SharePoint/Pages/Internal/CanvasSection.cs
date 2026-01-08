@@ -235,6 +235,11 @@ namespace PnP.Core.Model.SharePoint
         internal string ToHtml()
         {
             StringBuilder html = new StringBuilder();
+            if (Collapsible)
+            {
+                string headingLevel = HeadingLevel == 0 ? "h2" : $"h{HeadingLevel}";
+                html.Append($"<{headingLevel}>{DisplayName}</{headingLevel}>");
+            }
             foreach (var column in Columns.OrderBy(z => z.LayoutIndex).ThenBy(z => z.Order))
             {
                 html.Append((column as CanvasColumn).ToHtml());
